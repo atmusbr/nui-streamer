@@ -1,10 +1,16 @@
 import { nextTick } from "vue";
 
-/** Cria o elemento flutuante do tooltip. */
+/**
+ * Cria o elemento flutuante do tooltip.
+ *
+ * Sem limite de largura (era `whitespace-nowrap`), uma frase inteira virava uma
+ * faixa atravessando a tela. `max-w-64` faz o texto curto continuar em uma linha
+ * e o longo quebrar em um bloco legível.
+ */
 function createTooltip(text) {
   const el = document.createElement("div");
   el.className =
-    "fixed z-[9999] px-3 py-1 text-sm text-white bg-from/90 ring-1 ring-white/10 rounded-md whitespace-nowrap pointer-events-none opacity-0 transition-opacity duration-200";
+    "fixed z-[9999] px-3 py-1.5 max-w-64 text-sm text-center leading-snug text-white bg-from/95 ring-1 ring-white/10 rounded-md pointer-events-none opacity-0 transition-opacity duration-200";
   el.textContent = text;
   document.body.appendChild(el);
   return el;

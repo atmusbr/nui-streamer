@@ -1,36 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ["./index.html", "./src/**/*.{vue,js,ts,jsx,tsx}"],
-  // Utilities presentes no bundle original embora não sejam alcançadas pelos
-  // componentes reconstruídos. Mantidas para preservar o CSS semanticamente.
-  safelist: [
-    "animate-pulse",
-    "bg-white/15",
-    "border",
-    "cursor-default",
-    "disabled:cursor-default",
-    "duration-300",
-    "h-2",
-    "inline-block",
-    "object-cover",
-    "p-2.5",
-    "pt-3",
-    "resize",
-    "resize-none",
-    "ring-white/15",
-    "size-2.5",
-    "size-3.5",
-    "size-8",
-    "text-left",
-    "text-transparent",
-    "text-white/80",
-    "tracking-widest",
-    "transition-transform",
-    "translate-x-1",
-    "translate-x-6",
-    "w-11",
-    "w-32",
-  ],
   theme: {
     extend: {
       fontFamily: {
@@ -55,10 +25,10 @@ export default {
         mainHover: "rgb(var(--mainHover))",
         from: "rgb(var(--from))",
         to: "rgb(var(--to))",
-        "accept-background": "rgb(var(--accept-background))",
-        "accept-letter": "rgb(var(--accept-letter))",
-        "reject-background": "rgb(var(--reject-background))",
-        "reject-letter": "rgb(var(--reject-letter))",
+        common: "rgb(var(--common))",
+        rare: "rgb(var(--rare))",
+        epic: "rgb(var(--epic))",
+        legendary: "rgb(var(--legendary))",
       },
       backgroundImage: {
         // Gradiente diagonal (estilo "cartão").
@@ -92,7 +62,11 @@ export default {
       ringWidth: {
         1: "0.0625rem",
       },
+      borderWidth: {
+        DEFAULT: "0.0625rem",
+      },
     },
   },
+  safelist: ["size-7", "min-w-7", "p-2.5", "font-medium"],
   plugins: [],
 };

@@ -1,7 +1,7 @@
 <script setup>
 import NoSignal from "@icons/NoSignal.vue";
 
-defineProps({ text: { default: "Carregando" } });
+defineProps({ text: { default: "Nada por aqui" } });
 </script>
 
 <template>
@@ -10,5 +10,6 @@ defineProps({ text: { default: "Carregando" } });
   >
     <NoSignal class="size-10" />
     <p>{{ text }}</p>
+    <slot />
   </div>
 </template>

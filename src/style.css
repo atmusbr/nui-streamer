@@ -9,10 +9,10 @@
   --mainHover: 70 80 193;
   --from: 2 3 18;
   --to: 3 5 31;
-  --accept-background: 63 164 102;
-  --accept-letter: 220 255 233;
-  --reject-background: 173 68 67;
-  --reject-letter: 255 232 232;
+  --common: 111 198 106;
+  --rare: 106 198 197;
+  --epic: 198 106 117;
+  --legendary: 198 152 106;
 }
 
 @media screen and (max-width: 800px), screen and (max-height: 600px) {
@@ -77,18 +77,6 @@
   user-select: text;
 }
 
-input[type="number"] {
-  -moz-appearance: textfield;
-  -webkit-appearance: textfield;
-  appearance: textfield;
-}
-
-input[type="number"]::-webkit-outer-spin-button,
-input[type="number"]::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
 html,
 body,
 #app {
@@ -99,18 +87,30 @@ body,
 
 body {
   font-weight: 300;
-  --tw-text-opacity: 1;
-  color: rgb(255 255 255 / var(--tw-text-opacity, 1));
+  color: rgb(255 255 255);
 }
 
 .scrollbar-hide {
   scrollbar-width: none;
 }
+
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
 }
 
-/* Fade simples (overlays/troca de rota) */
+/* Input.vue usa <input type="number"> nativo — some com o spinner do CEF/Chromium. */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* Transições */
 .fade-enter-active,
 .fade-leave-active {
   transition-property: opacity;
@@ -122,27 +122,9 @@ body {
   opacity: 0;
 }
 
-/* Dropdown / lista (vem de baixo) */
-.fade-down-enter-active,
-.fade-down-leave-active {
-  transition-property: all;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  transition-duration: 0.15s;
-}
-.fade-down-enter-from,
-.fade-down-leave-to {
-  --tw-translate-y: 0.5rem;
-  transform: translate(var(--tw-translate-x), var(--tw-translate-y))
-    rotate(var(--tw-rotate)) skew(var(--tw-skew-x)) skewY(var(--tw-skew-y))
-    scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
-  opacity: 0;
-}
-
-/* Zoom (modais Popup/Dialog) */
 .zoom-enter-active,
 .zoom-leave-active {
   transition-property: all;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   transition-duration: 0.5s;
   transition-timing-function: cubic-bezier(0.68, -0.55, 0.265, 1.55);
 }
@@ -156,11 +138,29 @@ body {
   opacity: 0;
 }
 
-/* TransitionGroup das notificações (toasts) */
+/* Dropdown / lista (vem de baixo) — combobox do painel admin */
+.fade-down-enter-active,
+.fade-down-leave-active {
+  transition-property: all;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 0.15s;
+}
+.fade-down-enter-from,
+.fade-down-leave-to {
+  --tw-translate-y: 0.5rem;
+  transform: translate(var(--tw-translate-x), var(--tw-translate-y))
+    rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y))
+    scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
+  opacity: 0;
+}
+
+/* TransitionGroup das notificações (toasts) do painel admin */
 .top-center-move,
 .top-center-enter-active,
 .top-center-leave-active {
-  transition-property: all;
+  transition-property:
+    color, background-color, border-color, text-decoration-color, fill, stroke,
+    opacity, box-shadow, transform, filter, backdrop-filter;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   transition-duration: 0.3s;
 }
@@ -168,10 +168,63 @@ body {
 .top-center-leave-to {
   --tw-translate-y: -100%;
   transform: translate(var(--tw-translate-x), var(--tw-translate-y))
-    rotate(var(--tw-rotate)) skew(var(--tw-skew-x)) skewY(var(--tw-skew-y))
+    rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y))
     scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
   opacity: 0;
 }
 .top-center-leave-active {
   position: absolute;
+}
+
+.fade-fast-enter-active,
+.fade-fast-leave-active {
+  transition-property: opacity;
+  transition-duration: 0.15s;
+  transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
+}
+.fade-fast-enter-from,
+.fade-fast-leave-to {
+  opacity: 0;
+}
+
+@keyframes stagger-in {
+  0% {
+    opacity: 0;
+    transform: translateY(0.9rem);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.stagger > * {
+  opacity: 0;
+  animation: stagger-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.stagger > :first-child {
+  animation-delay: 40ms;
+}
+.stagger > :nth-child(2) {
+  animation-delay: 90ms;
+}
+.stagger > :nth-child(3) {
+  animation-delay: 140ms;
+}
+.stagger > :nth-child(4) {
+  animation-delay: 190ms;
+}
+.stagger > :nth-child(5) {
+  animation-delay: 240ms;
+}
+.stagger > :nth-child(6) {
+  animation-delay: 290ms;
+}
+.stagger > :nth-child(7) {
+  animation-delay: 340ms;
+}
+.stagger > :nth-child(8) {
+  animation-delay: 390ms;
+}
+.stagger > :nth-child(n + 9) {
+  animation-delay: 440ms;
 }
