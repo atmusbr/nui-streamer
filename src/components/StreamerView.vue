@@ -29,6 +29,7 @@ import {
 import { formatNumber, formatDuration, formatDateTime, formatRelative, platformColor } from "@utils/format";
 import Textarea from "@components/Textarea.vue";
 import ChannelFields from "@components/ChannelFields.vue";
+import Container from "@components/Container.vue";
 import Empty from "@components/Empty.vue";
 import Dialog from "@components/Dialog.vue";
 import ProgramGuide from "@components/ProgramGuide.vue";
@@ -42,6 +43,8 @@ import PlatformIcon from "@components/PlatformIcon.vue";
 import Edit from "@icons/Edit.vue";
 import Broadcast from "@icons/Broadcast.vue";
 import Info from "@icons/Info.vue";
+import Clock from "@icons/Clock.vue";
+import Warning from "@icons/Warning.vue";
 import Points from "@icons/Points.vue";
 import Duration from "@icons/Duration.vue";
 import Viewers from "@icons/Viewers.vue";
@@ -381,7 +384,7 @@ onUnmounted(() => {
         </span>
       </div>
 
-      <div class="stagger grid grid-cols-4 gap-2 shrink-0">
+      <div class="stagger grid grid-cols-8 gap-2 shrink-0">
         <div class="py-3 px-4 rounded-md ring-1 ring-white/5 bg-white/5">
           <p class="text-[0.65rem] text-white/40 font-bold uppercase tracking-widest">Pontuação</p>
           <p class="text-xl font-semibold mt-0.5">{{ formatNumber(panel.score) }}</p>
@@ -391,7 +394,7 @@ onUnmounted(() => {
           <p class="text-[0.65rem] text-white/40 font-bold uppercase tracking-widest">Nível</p>
           <p class="text-xl font-semibold mt-0.5">{{ panel.tierName || "-" }}</p>
           <p v-if="tierProgress.next" class="text-xs text-white/40">
-            faltam {{ formatNumber(tierProgress.needed) }} pro {{ tierProgress.name }}
+            +{{ formatNumber(tierProgress.needed) }} pro {{ tierProgress.name }}
           </p>
           <p v-else class="text-xs text-white/40">nível máximo</p>
         </div>
@@ -403,7 +406,7 @@ onUnmounted(() => {
         <div class="py-3 px-4 rounded-md ring-1 ring-white/5 bg-white/5">
           <p class="text-[0.65rem] text-white/40 font-bold uppercase tracking-widest">Tempo no ar</p>
           <p class="text-xl font-semibold mt-0.5">{{ formatDuration(totals.windowSeconds) }}</p>
-          <p class="text-xs text-white/40">{{ formatDuration(totals.seconds) }} no histórico</p>
+          <p class="text-xs text-white/40">{{ formatDuration(totals.seconds) }} total</p>
         </div>
 
         <div class="py-3 px-4 rounded-md ring-1 ring-white/5 bg-white/5">
@@ -412,17 +415,17 @@ onUnmounted(() => {
           <p class="text-xs text-white/40">espectadores</p>
         </div>
         <div class="py-3 px-4 rounded-md ring-1 ring-white/5 bg-white/5">
-          <p class="text-[0.65rem] text-white/40 font-bold uppercase tracking-widest">Média de público</p>
+          <p class="text-[0.65rem] text-white/40 font-bold uppercase tracking-widest">Público médio</p>
           <p class="text-xl font-semibold mt-0.5">{{ formatNumber(totals.avgViewers) }}</p>
-          <p class="text-xs text-white/40">ponderada pelo tempo</p>
+          <p class="text-xs text-white/40">pelo tempo no ar</p>
         </div>
         <div class="py-3 px-4 rounded-md ring-1 ring-white/5 bg-white/5">
           <p class="text-[0.65rem] text-white/40 font-bold uppercase tracking-widest">Duração média</p>
           <p class="text-xl font-semibold mt-0.5">{{ formatDuration(totals.avgDuration) }}</p>
-          <p class="text-xs text-white/40">{{ totals.days }} dias transmitidos</p>
+          <p class="text-xs text-white/40">em {{ totals.days }} dias</p>
         </div>
         <div class="py-3 px-4 rounded-md ring-1 ring-white/5 bg-white/5">
-          <p class="text-[0.65rem] text-white/40 font-bold uppercase tracking-widest">Pontos por hora</p>
+          <p class="text-[0.65rem] text-white/40 font-bold uppercase tracking-widest">Pontos/hora</p>
           <p class="text-xl font-semibold mt-0.5">{{ formatNumber(totals.scorePerHour) }}</p>
           <p class="text-xs text-white/40">média do histórico</p>
         </div>
@@ -483,108 +486,111 @@ onUnmounted(() => {
         <span class="text-white/60"> · {{ rejectedChange.ReviewNote }}</span>
       </div>
 
-      <!-- Ajustes manuais antes do histórico: sem mostrá-los, pontos creditados por um admin
-           apareceriam do nada na pontuação e o efeito seria pior que não ter o recurso. -->
-      <div v-if="panel.adjustments.length > 0" class="shrink-0 space-y-1.5">
-        <p class="text-xs uppercase tracking-widest font-bold text-white/40">Ajustes da administração</p>
-        <div
-          v-for="entry in panel.adjustments"
-          :key="entry.Id"
-          class="flex items-center gap-3 py-2 px-4 rounded-md ring-1 ring-white/5 bg-white/5"
-        >
-          <span
-            :class="[
-              'text-sm font-bold shrink-0 w-16',
-              entry.Score > 0 ? 'text-emerald-400' : 'text-red-400',
-            ]"
-          >
-            {{ entry.Score > 0 ? "+" : "" }}{{ formatNumber(entry.Score) }}
-          </span>
-          <p class="flex-1 min-w-0 text-xs text-white/50 truncate">{{ entry.Reason }}</p>
-          <p class="text-xs text-white/30 shrink-0">
-            {{ entry.CreatedByName }} · {{ formatRelative(entry.CreatedAt) }}
+      <div class="flex-1 flex gap-5 overflow-hidden">
+        <div class="flex-1 flex flex-col gap-2 overflow-hidden">
+          <p class="text-xs uppercase tracking-widest font-bold text-white/40 shrink-0 flex items-center gap-1.5">
+            Minhas transmissões
+            <!-- Regra nova e não óbvia: sem dizer em algum lugar, o streamer veria a pontuação parar
+                 sem motivo aparente ao sair da cidade. Como não muda nunca, um ícone basta. -->
+            <Info
+              v-tooltip="'A coleta só acontece enquanto você está conectado na cidade'"
+              class="size-3.5 min-w-3.5 text-white/25"
+            />
           </p>
-        </div>
-      </div>
 
-      <div class="flex-1 flex flex-col gap-2 overflow-hidden">
-        <p class="text-xs uppercase tracking-widest font-bold text-white/40 shrink-0 flex items-center gap-1.5">
-          Minhas transmissões
-          <!-- Regra nova e não óbvia: sem dizer em algum lugar, o streamer veria a pontuação parar
-               sem motivo aparente ao sair da cidade. Como não muda nunca, um ícone basta. -->
-          <Info
-            v-tooltip="'A coleta só acontece enquanto você está conectado na cidade'"
-            class="size-3.5 min-w-3.5 text-white/25"
-          />
-        </p>
-
-        <Empty v-if="panel.sessions.length === 0" text="Nenhuma transmissão registrada ainda." />
-        <div v-else class="flex-1 overflow-hidden overflow-y-auto scrollbar-hide space-y-2">
-          <div
-            v-for="session in panel.sessions"
-            :key="session.Id"
-            class="rounded-md ring-1 ring-white/5 bg-white/5 overflow-hidden"
-          >
-            <button
-              type="button"
-              class="w-full flex items-center gap-3 py-3 px-5 text-left hover:bg-white/5 transition-colors"
-              @click="openSession(session)"
+          <Empty v-if="panel.sessions.length === 0" text="Nenhuma transmissão registrada ainda." />
+          <div v-else class="flex-1 overflow-hidden overflow-y-auto scrollbar-hide space-y-2">
+            <div
+              v-for="session in panel.sessions"
+              :key="session.Id"
+              class="rounded-md ring-1 ring-white/5 bg-white/5 overflow-hidden"
             >
-              <span
-                v-tooltip="session.Platform"
-                :class="[
-                  'size-7 min-w-7 rounded flex items-center justify-center ring-1 shrink-0',
-                  platformColor(session.Platform),
-                ]"
+              <button
+                type="button"
+                class="w-full flex items-center gap-3 py-3 px-5 text-left hover:bg-white/5 transition-colors"
+                @click="openSession(session)"
               >
-                <PlatformIcon :platform="session.Platform" class="size-4" />
-              </span>
-              <div class="min-w-0 flex-1">
-                <p class="text-sm font-semibold truncate">
-                  {{ session.Title || "Transmissão sem título" }}
-                </p>
-                <p class="text-xs text-white/40">
-                  {{ formatDateTime(session.StartedAt) }}
-                  <span v-if="session.Game">· {{ session.Game }}</span>
-                  <span v-if="!session.EndedAt" class="text-emerald-400">· ao vivo agora</span>
-                </p>
-              </div>
-              <div class="flex items-center gap-4 text-xs text-white/60 shrink-0">
                 <span
-                  v-if="!session.EndedAt"
-                  v-tooltip="'Espectadores agora'"
-                  class="flex items-center gap-1.5 font-bold text-emerald-400"
-                >
-                  <span class="size-1.5 min-w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  {{ formatNumber(session.Viewers) }}
-                </span>
-                <span v-tooltip="'Duração'" class="flex items-center gap-1.5">
-                  <Duration class="size-3.5" />{{ formatDuration(sessionDuration(session)) }}
-                </span>
-                <span v-tooltip="'Pico de espectadores'" class="flex items-center gap-1.5">
-                  <Peak class="size-3.5" />{{ formatNumber(session.PeakViewers) }}
-                </span>
-                <span v-tooltip="'Média de espectadores'" class="flex items-center gap-1.5">
-                  <Average class="size-3.5" />{{ formatNumber(session.AvgViewers) }}
-                </span>
-                <span
-                  v-tooltip="scoreBlocker(session, sessionDuration(session)) || 'Pontuação'"
+                  v-tooltip="session.Platform"
                   :class="[
-                    'flex items-center gap-1.5 font-bold',
-                    session.Counted ? (theme.grayscale ? 'text-white' : 'text-main') : 'text-white/25',
+                    'size-7 min-w-7 rounded flex items-center justify-center ring-1 shrink-0',
+                    platformColor(session.Platform),
                   ]"
                 >
-                  <Points class="size-3.5" />{{ formatNumber(session.Score) }}
+                  <PlatformIcon :platform="session.Platform" class="size-4" />
                 </span>
-              </div>
-            </button>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-semibold truncate">
+                    {{ session.Title || "Transmissão sem título" }}
+                  </p>
+                  <p class="text-xs text-white/40">
+                    {{ formatDateTime(session.StartedAt) }}
+                    <span v-if="session.Game">· {{ session.Game }}</span>
+                    <span v-if="!session.EndedAt" class="text-emerald-400">· ao vivo agora</span>
+                  </p>
+                </div>
+                <div class="flex items-center gap-4 text-xs text-white/60 shrink-0">
+                  <span
+                    v-if="!session.EndedAt"
+                    v-tooltip="'Espectadores agora'"
+                    class="flex items-center gap-1.5 font-bold text-emerald-400"
+                  >
+                    <span class="size-1.5 min-w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    {{ formatNumber(session.Viewers) }}
+                  </span>
+                  <span v-tooltip="'Duração'" class="flex items-center gap-1.5">
+                    <Duration class="size-3.5" />{{ formatDuration(sessionDuration(session)) }}
+                  </span>
+                  <span v-tooltip="'Pico de espectadores'" class="flex items-center gap-1.5">
+                    <Peak class="size-3.5" />{{ formatNumber(session.PeakViewers) }}
+                  </span>
+                  <span v-tooltip="'Média de espectadores'" class="flex items-center gap-1.5">
+                    <Average class="size-3.5" />{{ formatNumber(session.AvgViewers) }}
+                  </span>
+                  <span
+                    v-tooltip="scoreBlocker(session, sessionDuration(session)) || 'Pontuação'"
+                    :class="[
+                      'flex items-center gap-1.5 font-bold',
+                      session.Counted ? (theme.grayscale ? 'text-white' : 'text-main') : 'text-white/25',
+                    ]"
+                  >
+                    <Points class="size-3.5" />{{ formatNumber(session.Score) }}
+                  </span>
+                </div>
+              </button>
 
-            <Transition name="fade-fast">
-              <div v-if="selectedSession?.Id === session.Id" class="px-5 pb-4">
-                <p v-if="loadingSamples" class="text-xs text-white/40">Carregando audiência…</p>
-                <ViewersChart v-else :samples="samples" :live="liveOf(session)" />
-              </div>
-            </Transition>
+              <Transition name="fade-fast">
+                <div v-if="selectedSession?.Id === session.Id" class="px-5 pb-4">
+                  <p v-if="loadingSamples" class="text-xs text-white/40">Carregando audiência…</p>
+                  <ViewersChart v-else :samples="samples" :live="liveOf(session)" />
+                </div>
+              </Transition>
+            </div>
+          </div>
+        </div>
+
+        <!-- Coluna à direita em vez de faixa horizontal: os lançamentos são poucos e curtos, e
+             empilhados em largura total roubavam da lista ao lado a altura que ela usa de verdade. -->
+        <div v-if="panel.adjustments.length > 0" class="w-72 shrink-0 flex flex-col gap-2 overflow-hidden">
+          <p class="text-xs uppercase tracking-widest font-bold text-white/40 shrink-0">
+            Ajustes da administração
+          </p>
+          <div class="flex-1 overflow-y-auto scrollbar-hide space-y-1.5">
+            <div
+              v-for="entry in panel.adjustments"
+              :key="entry.Id"
+              class="py-2 px-3 rounded-md ring-1 ring-white/5 bg-white/5"
+            >
+              <p class="flex items-center justify-between gap-2 text-xs">
+                <b :class="entry.Score > 0 ? 'text-emerald-400' : 'text-red-400'">
+                  {{ entry.Score > 0 ? "+" : "" }}{{ formatNumber(entry.Score) }}
+                </b>
+                <span class="text-white/30 truncate">
+                  {{ entry.CreatedByName }} · {{ formatRelative(entry.CreatedAt) }}
+                </span>
+              </p>
+              <p class="text-xs text-white/40 mt-1 leading-relaxed">{{ entry.Reason }}</p>
+            </div>
           </div>
         </div>
       </div>
@@ -594,46 +600,50 @@ onUnmounted(() => {
 
     <!-- 2. Candidatura em análise -->
     <div v-else-if="hasPendingApplication" class="flex-1 flex gap-6 overflow-hidden">
-      <div class="w-[22rem] shrink-0 flex flex-col gap-4 overflow-hidden">
-        <div class="py-4 px-5 rounded-md ring-1 ring-amber-400/20 bg-amber-400/10 shrink-0">
-          <p class="text-sm font-semibold text-amber-400 flex items-center gap-2">
-            <span class="size-2 min-w-2 rounded-full bg-amber-400 animate-pulse" />
-            Candidatura em análise
-          </p>
-          <p class="text-xs text-white/60 mt-1 leading-relaxed">
-            Enviada {{ formatRelative(panel.application.CreatedAt) }}. Você recebe um aviso assim que
-            houver resposta — não precisa manter o painel aberto.
-          </p>
-        </div>
+      <div class="w-[26rem] shrink-0 flex flex-col gap-3 overflow-hidden">
+        <Container class="flex-1 flex flex-col items-center justify-center gap-4 p-8 text-center overflow-y-auto scrollbar-hide">
+          <div
+            :class="[
+              'size-14 rounded-full flex items-center justify-center',
+              theme.grayscale ? 'bg-white/10 text-white' : 'bg-main/10 text-main',
+            ]"
+          >
+            <Clock class="size-7" />
+          </div>
+          <div>
+            <p class="font-bold">Candidatura em análise</p>
+            <p class="text-sm text-white/40 mt-1">
+              Enviada {{ formatRelative(panel.application.CreatedAt) }}. Você recebe um aviso assim que houver resposta — não precisa manter o painel aberto.
+            </p>
+          </div>
 
-        <!-- O que foi enviado. Sem isso, quem se candidatou dias atrás não tem como conferir se
-             digitou o canal certo, e o único caminho seria perguntar a um admin. -->
-        <div class="space-y-2 shrink-0">
-          <p class="text-xs uppercase tracking-widest font-bold text-white/40">Canais enviados</p>
-          <div class="flex flex-wrap items-center gap-2">
-            <span
+          <!-- O que foi enviado. Sem isto, quem se candidatou dias atrás não tem como conferir se digitou
+               certo, e o único caminho seria perguntar a um administrador. -->
+          <div class="w-full space-y-1.5 pt-2">
+            <div
               v-for="entry in panel.application.Channels"
               :key="`${entry.Platform}-${entry.Identifier}`"
-              :class="[
-                'flex items-center gap-2 py-1.5 px-3 rounded-md text-sm ring-1',
-                platformColor(entry.Platform),
-              ]"
+              class="flex items-center gap-2.5 py-2 px-3 rounded-md bg-white/5 text-sm"
             >
-              <PlatformIcon :platform="entry.Platform" class="size-4 min-w-4" />
-              <span class="font-semibold">{{ entry.Identifier }}</span>
-            </span>
+              <span
+                :class="['size-6 min-w-6 rounded flex items-center justify-center ring-1', platformColor(entry.Platform)]"
+              >
+                <PlatformIcon :platform="entry.Platform" class="size-3.5" />
+              </span>
+              <span class="truncate">{{ entry.Identifier }}</span>
+            </div>
           </div>
-        </div>
 
-        <div v-if="panel.application.Message" class="space-y-2 shrink-0">
-          <p class="text-xs uppercase tracking-widest font-bold text-white/40">Sua mensagem</p>
-          <p class="text-xs text-white/50 italic leading-relaxed py-3 px-4 rounded-md ring-1 ring-white/5 bg-white/5">
+          <p
+            v-if="panel.application.Message"
+            class="w-full text-xs text-white/40 italic leading-relaxed text-left py-3 px-4 rounded-md bg-white/5"
+          >
             "{{ panel.application.Message }}"
           </p>
-        </div>
+        </Container>
       </div>
 
-      <div class="flex-1 overflow-hidden border-l border-white/5 pl-6">
+      <div class="flex-1 min-w-0 overflow-hidden">
         <ProgramGuide />
       </div>
     </div>
@@ -642,51 +652,51 @@ onUnmounted(() => {
     <!-- Duas colunas: o formulário são três campos e sobrava meia tela vazia. À direita fica a
          explicação do programa, que é justamente o que falta para quem nunca se candidatou. -->
     <div v-else class="flex-1 flex gap-6 overflow-hidden">
-      <div class="w-[22rem] shrink-0 flex flex-col gap-4 overflow-hidden">
-        <div
-          v-if="panel.application?.Status === 2"
-          class="py-3 px-5 rounded-md ring-1 ring-red-500/20 bg-red-500/10 shrink-0"
-        >
-          <p class="text-sm font-semibold text-red-400">Candidatura reprovada</p>
-          <p class="text-xs text-white/60 mt-0.5">{{ panel.application.ReviewNote }}</p>
-        </div>
+      <div class="w-[26rem] shrink-0 flex flex-col gap-3 overflow-hidden">
+        <!-- Mesmo cartão da tela de análise, e ele envolve a coluna inteira: aviso, campos e botão.
+             Só o miolo rola — o botão fica ancorado no rodapé do cartão, no lugar onde estaria de
+             qualquer jeito, sem depender de a pessoa rolar até o fim para achá-lo. -->
+        <Container class="flex-1 flex flex-col gap-3 p-5 overflow-hidden">
+          <!-- Reprovada: o motivo fica acima do formulário, senão a pessoa reenviaria a mesma coisa
+               e seria reprovada pela mesma razão. -->
+          <div
+            v-if="panel.application?.Status === 2"
+            class="flex items-start gap-2.5 py-3 px-4 rounded-md bg-red-500/10 ring-1 ring-red-500/20 shrink-0"
+          >
+            <Warning class="size-4 min-w-4 mt-0.5 text-red-400" />
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-red-400">Candidatura reprovada</p>
+              <p class="text-xs text-white/50 mt-0.5 leading-relaxed">{{ panel.application.ReviewNote }}</p>
+            </div>
+          </div>
 
-        <!-- Centralizado: são três campos numa coluna alta, e todo o vazio empilhado embaixo
-             deixava o formulário parecendo cortado no meio da tela. -->
-        <div class="flex-1 overflow-hidden overflow-y-auto scrollbar-hide flex flex-col justify-center gap-4">
-          <!-- Curto porque o resto já está dito onde importa: o formato aceito vira placeholder do
-               campo, e o que fazer com as plataformas que não usa vira nota do próprio bloco. -->
-          <p class="text-sm text-white/50 leading-relaxed">
-            Informe os canais em que você transmite. Só as plataformas abaixo têm acompanhamento
-            automático de audiência.
-          </p>
+          <div class="flex-1 flex flex-col gap-3 overflow-y-auto scrollbar-hide">
+            <ChannelFields v-model="form.Channels" />
 
-          <ChannelFields v-model="form.Channels" />
+            <Textarea
+              v-model="form.Message"
+              label="Conte sobre suas transmissões"
+              placeholder="Quando você transmite, com que frequência, público que alcança..."
+              :rows="4"
+              :max="500"
+            />
+          </div>
 
-          <Textarea
-            v-model="form.Message"
-            label="Mensagem (opcional)"
-            placeholder="Conte um pouco sobre suas transmissões"
-            :max="500"
-          />
-        </div>
-
-        <button
-          type="button"
-          :class="[
-            'shrink-0 w-full rounded-md flex items-center justify-center gap-2 transition-colors text-sm font-bold p-3 disabled:opacity-50',
-            theme.grayscale
-              ? 'bg-white text-from hover:bg-neutral-300'
-              : 'bg-main text-mainText hover:bg-mainHover',
-          ]"
-          :disabled="sending"
-          @click="submit"
-        >
-          {{ sending ? "Enviando" : "Enviar candidatura" }}
-        </button>
+          <button
+            type="button"
+            :disabled="sending"
+            :class="[
+              'w-full py-3 rounded-md text-sm font-bold transition-colors disabled:opacity-50 shrink-0',
+              theme.grayscale ? 'bg-white text-from hover:bg-white/90' : 'bg-main text-mainText hover:bg-mainHover',
+            ]"
+            @click="submit"
+          >
+            {{ sending ? "Enviando..." : "Enviar candidatura" }}
+          </button>
+        </Container>
       </div>
 
-      <div class="flex-1 overflow-hidden border-l border-white/5 pl-6">
+      <div class="flex-1 min-w-0 overflow-hidden">
         <ProgramGuide />
       </div>
     </div>
