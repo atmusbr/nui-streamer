@@ -17,7 +17,6 @@
  */
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import fetchNui from "@utils/fetchNui";
-import { notify } from "@stores/notifications";
 import { theme, getItemImage, getItemName, getItemDef } from "@stores/theme";
 import { panel, setData, pushDialog, popDialog } from "@stores/panel";
 import { formatNumber, formatRelative } from "@utils/format";
@@ -127,12 +126,8 @@ async function confirmBuy() {
   try {
     const response = await fetchNui("Buy", { Id: selectedId.value, Amount: amount.value });
 
-    if (!response?.Success) {
-      notify({ type: "vermelho", title: "Atenção", text: response?.Message || "Não foi possível resgatar." });
-      return;
-    }
+    if (response === false || response == null) return;
 
-    notify({ type: "verde", title: "Tudo certo", text: response.Message });
     dialog.value = false;
     amountRaw.value = 1;
     await load();

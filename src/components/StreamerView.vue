@@ -146,12 +146,8 @@ async function submitChange() {
       Message: changeForm.Message,
     });
 
-    if (!response?.Success) {
-      notify({ type: "vermelho", title: "Atenção", text: response?.Message || "Não foi possível enviar." });
-      return;
-    }
+    if (!response) return;
 
-    notify({ type: "verde", title: "Tudo certo", text: response.Message });
     changing.value = false;
     setData(await fetchNui("Refresh", {}));
   } finally {
@@ -227,11 +223,7 @@ async function submit() {
   sending.value = true;
   try {
     const response = await fetchNui("Apply", { Kind: 0, Channels: channels, Message: form.Message });
-    if (!response?.Success) {
-      notify({ type: "vermelho", title: "Atenção", text: response?.Message || "Não foi possível enviar." });
-      return;
-    }
-    notify({ type: "verde", title: "Tudo certo", text: response.Message });
+    if (!response) return;
     setData(await fetchNui("Refresh", {}));
   } finally {
     sending.value = false;

@@ -9,7 +9,6 @@
  */
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import fetchNui from "@utils/fetchNui";
-import { notify } from "@stores/notifications";
 import { theme, itemCatalog, getItemName, getItemImage } from "@stores/theme";
 import { panel, pushDialog, popDialog } from "@stores/panel";
 import { formatNumber, formatRelative } from "@utils/format";
@@ -87,12 +86,8 @@ async function confirmEdit() {
     };
     const response = await fetchNui("SaveShopItem", payload);
 
-    if (!response?.Success) {
-      notify({ type: "vermelho", title: "Atenção", text: response?.Message || "Não foi possível salvar." });
-      return;
-    }
+    if (!response) return;
 
-    notify({ type: "verde", title: "Tudo certo", text: response.Message });
     editing.value = null;
     await load();
   } finally {
@@ -105,12 +100,8 @@ async function confirmRemove() {
   try {
     const response = await fetchNui("RemoveShopItem", { Id: removing.value.Id });
 
-    if (!response?.Success) {
-      notify({ type: "vermelho", title: "Atenção", text: response?.Message || "Não foi possível remover." });
-      return;
-    }
+    if (!response) return;
 
-    notify({ type: "verde", title: "Tudo certo", text: response.Message });
     removing.value = null;
     await load();
   } finally {
@@ -121,10 +112,7 @@ async function confirmRemove() {
 async function markDelivered(order) {
   const response = await fetchNui("MarkDelivered", { Id: order.Id });
 
-  if (!response?.Success) {
-    notify({ type: "vermelho", title: "Atenção", text: response?.Message || "Não foi possível marcar." });
-    return;
-  }
+  if (!response) return;
 
   await load();
 }

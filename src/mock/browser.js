@@ -16,6 +16,18 @@ import { theme } from "@stores/theme";
 import { panel } from "@stores/panel";
 
 if (import.meta.env.DEV && isBrowser()) {
+
+  const notifyResult = (success, message, result = success) => {
+    if (message) {
+      window.postMessage({
+        Action: "Notify",
+        Payload: { Title: success ? "Sucesso" : "Atenção", Message: message, Type: success ? "verde" : "amarelo" },
+      }, "*");
+    }
+
+    return result;
+  };
+
   const RESOURCE = "streamer";
   const THEME_URL = "https://cdn.atmus.dev.br/theme.json";
   const BACKGROUND_URL = "https://cdn.atmus.dev.br/background-blur.jpg";
@@ -345,7 +357,7 @@ if (import.meta.env.DEV && isBrowser()) {
 
     Apply: (body) => {
       if (!body.Channels || body.Channels.length === 0) {
-        return { Success: false, Message: "Informe pelo menos um canal." };
+        return notifyResult(false, "Informe pelo menos um canal.");
       }
 
       const kind = Number(body.Kind) === 1 ? 1 : 0;
@@ -358,19 +370,16 @@ if (import.meta.env.DEV && isBrowser()) {
         CreatedAt: now(),
       };
 
-      return {
-        Success: true,
-        Message: kind === 1 ? "Pedido de troca enviado! Aguarde a análise." : "Candidatura enviada! Aguarde a análise.",
-      };
+      return notifyResult(true, kind === 1 ? "Pedido de troca enviado! Aguarde a análise." : "Candidatura enviada! Aguarde a análise.");
     },
 
     Applications: () => applications.filter((a) => a.Status === 0).map(clone),
 
     Review: (body) => {
       const target = applications.find((a) => a.Id === body.Id);
-      if (!target) return { Success: false, Message: "Candidatura não encontrada." };
+      if (!target) return notifyResult(false, "Candidatura não encontrada.");
       if (!body.Approved && !(body.Note || "").trim()) {
-        return { Success: false, Message: "Informe o motivo da reprovação." };
+        return notifyResult(false, "Informe o motivo da reprovação.");
       }
 
       // Aprovar uma troca aplica o identificador no lugar, mantendo o mesmo Id do canal — é o que o
@@ -388,14 +397,14 @@ if (import.meta.env.DEV && isBrowser()) {
       }
 
       applications = applications.filter((a) => a.Id !== body.Id);
-      return { Success: true, Message: body.Approved ? "Pedido aprovado." : "Pedido reprovado." };
+      return notifyResult(true, body.Approved ? "Pedido aprovado." : "Pedido reprovado.");
     },
 
     Adjust: (body) => {
       const score = Math.floor(Number(body.Score) || 0);
-      if (score === 0) return { Success: false, Message: "Informe um valor diferente de zero." };
+      if (score === 0) return notifyResult(false, "Informe um valor diferente de zero.");
       if (!String(body.Reason || "").trim()) {
-        return { Success: false, Message: "Informe o motivo do ajuste." };
+        return notifyResult(false, "Informe o motivo do ajuste.");
       }
 
       adjustments.unshift({
@@ -408,7 +417,7 @@ if (import.meta.env.DEV && isBrowser()) {
         CreatedAt: now(),
       });
 
-      return { Success: true, Message: `Pontuação ajustada em ${score > 0 ? "+" : ""}${score}.` };
+      return notifyResult(true, `Pontuação ajustada em ${score > 0 ? "+" : ""}${score}.`);
     },
 
     Adjustments: (body) => {
@@ -418,23 +427,20 @@ if (import.meta.env.DEV && isBrowser()) {
 
     AddStreamer: (body) => {
       const passport = Number(body.Passport);
-      if (!passport) return { Success: false, Message: "Informe um passaporte válido." };
+      if (!passport) return notifyResult(false, "Informe um passaporte válido.");
 
       // No servidor quem valida é vRP.Identity; aqui basta um passaporte "conhecido".
       if (passport > 999) {
-        return { Success: false, Message: `Não existe personagem com o passaporte ${passport}.` };
+        return notifyResult(false, `Não existe personagem com o passaporte ${passport}.`);
       }
 
       if (channels.some((c) => c.Passport === passport)) {
-        return { Success: false, Message: "Esse passaporte já é streamer. Edite os canais dele na lista." };
+        return notifyResult(false, "Esse passaporte já é streamer. Edite os canais dele na lista.");
       }
 
       for (const entry of body.Channels) {
         if (channels.some((c) => c.Platform === entry.Platform && c.Identifier === entry.Identifier)) {
-          return {
-            Success: false,
-            Message: `O canal ${entry.Identifier} da ${entry.Platform} já está vinculado a outro streamer.`,
-          };
+          return notifyResult(false, `O canal ${entry.Identifier} da ${entry.Platform} já está vinculado a outro streamer.`);
         }
       }
 
@@ -460,17 +466,17 @@ if (import.meta.env.DEV && isBrowser()) {
 
       applications = applications.filter((a) => a.Passport !== passport);
 
-      return { Success: true, Message: `Personagem #${passport} cadastrado como streamer.` };
+      return notifyResult(true, `Personagem #${passport} cadastrado como streamer.`);
     },
 
     EditChannel: (body) => {
       const channel = channels.find((c) => c.Id === body.Id);
-      if (!channel) return { Success: false, Message: "Canal não encontrado." };
+      if (!channel) return notifyResult(false, "Canal não encontrado.");
 
       const identifier = String(body.Identifier || "").trim().toLowerCase();
-      if (!identifier) return { Success: false, Message: "Informe o canal." };
+      if (!identifier) return notifyResult(false, "Informe o canal.");
       if (identifier === channel.Identifier) {
-        return { Success: false, Message: "O canal informado é o mesmo já cadastrado." };
+        return notifyResult(false, "O canal informado é o mesmo já cadastrado.");
       }
 
       channel.Identifier = identifier;
@@ -478,7 +484,7 @@ if (import.meta.env.DEV && isBrowser()) {
       channel.Online = false;
       channel.Viewers = 0;
 
-      return { Success: true, Message: "Canal alterado." };
+      return notifyResult(true, "Canal alterado.");
     },
 
     Streamers: () => {
@@ -564,26 +570,20 @@ if (import.meta.env.DEV && isBrowser()) {
 
     Buy: (body) => {
       const item = shopItems.find((i) => i.Id === body.Id);
-      if (!item) return { Success: false, Message: "Item não encontrado." };
+      if (!item) return notifyResult(false, "Item não encontrado.");
 
       const quantity = Math.max(Number(body.Amount) || 1, 1);
       if (item.Stock >= 0 && item.Stock < quantity) {
-        return {
-          Success: false,
-          Message: item.Stock === 0 ? "Este item está esgotado." : `Restam apenas ${item.Stock} unidade(s).`,
-        };
+        return notifyResult(false, item.Stock === 0 ? "Este item está esgotado." : `Restam apenas ${item.Stock} unidade(s).`);
       }
 
       if (item.PerPlayer > 0 && item.Taken + quantity > item.PerPlayer) {
-        return {
-          Success: false,
-          Message: `Seu limite é de ${item.PerPlayer} unidade(s); você já resgatou ${item.Taken}.`,
-        };
+        return notifyResult(false, `Seu limite é de ${item.PerPlayer} unidade(s); você já resgatou ${item.Taken}.`);
       }
 
       const cost = item.Cost * quantity;
       if (balance() < cost) {
-        return { Success: false, Message: `Saldo insuficiente. Faltam ${cost - balance()} pontos.` };
+        return notifyResult(false, `Saldo insuficiente. Faltam ${cost - balance()} pontos.`);
       }
 
       const units = item.Amount * quantity;
@@ -609,17 +609,13 @@ if (import.meta.env.DEV && isBrowser()) {
       item.Taken += quantity;
       if (item.Stock > 0) item.Stock = Math.max(item.Stock - quantity, 0);
 
-      return {
-        Success: true,
-        Message: delivered
+      return notifyResult(true, delivered
           ? `${units}x ${name} resgatado!`
-          : `${units}x ${name} resgatado. A entrega ficou pendente — procure um administrador.`,
-        Balance: balance(),
-      };
+          : `${units}x ${name} resgatado. A entrega ficou pendente — procure um administrador.`, balance());
     },
 
     SaveShopItem: (body) => {
-      if (!body.Item) return { Success: false, Message: "Escolha um item válido do inventário." };
+      if (!body.Item) return notifyResult(false, "Escolha um item válido do inventário.");
 
       const next = {
         Item: body.Item,
@@ -635,12 +631,12 @@ if (import.meta.env.DEV && isBrowser()) {
       if (existing) Object.assign(existing, next);
       else shopItems.push({ ...next, Id: Math.max(0, ...shopItems.map((i) => i.Id)) + 1, Taken: 0 });
 
-      return { Success: true, Message: "Item salvo." };
+      return notifyResult(true, "Item salvo.");
     },
 
     RemoveShopItem: (body) => {
       shopItems = shopItems.filter((i) => i.Id !== body.Id);
-      return { Success: true, Message: "Item removido." };
+      return notifyResult(true, "Item removido.");
     },
 
     ShopOrders: () => shopOrders.map(clone),
@@ -648,10 +644,10 @@ if (import.meta.env.DEV && isBrowser()) {
     MarkDelivered: (body) => {
       const order = shopOrders.find((o) => o.Id === body.Id);
       if (!order || order.Delivered) {
-        return { Success: false, Message: "Pedido não encontrado ou já entregue." };
+        return notifyResult(false, "Pedido não encontrado ou já entregue.");
       }
       order.Delivered = true;
-      return { Success: true, Message: "Entrega marcada como concluída." };
+      return notifyResult(true, "Entrega marcada como concluída.");
     },
 
     Samples: (body) => {
@@ -674,22 +670,22 @@ if (import.meta.env.DEV && isBrowser()) {
 
     ToggleChannel: (body) => {
       const channel = channels.find((c) => c.Id === body.Id);
-      if (!channel) return { Success: false, Message: "Canal não encontrado." };
+      if (!channel) return notifyResult(false, "Canal não encontrado.");
       channel.Enabled = body.Enabled;
       if (!channel.Enabled) channel.Online = false;
-      return { Success: true };
+      return true;
     },
 
     RemoveChannel: (body) => {
       const index = channels.findIndex((c) => c.Id === body.Id);
-      if (index < 0) return { Success: false, Message: "Canal não encontrado." };
+      if (index < 0) return notifyResult(false, "Canal não encontrado.");
       channels.splice(index, 1);
-      return { Success: true };
+      return true;
     },
 
     Simulate: (body) => {
       const channel = channels.find((c) => c.Id === body.Id);
-      if (!channel) return { Success: false, Message: "Canal não encontrado." };
+      if (!channel) return notifyResult(false, "Canal não encontrado.");
       channel.Simulated = !!body.Online;
       channel.Online = !!body.Online;
       channel.Viewers = body.Online ? Number(body.Viewers) || 0 : 0;
@@ -700,17 +696,17 @@ if (import.meta.env.DEV && isBrowser()) {
       channel.StartedAt = body.Online ? now() : undefined;
       channel.LastSeenAt = body.Online ? now() : undefined;
       channel.Title = body.Online ? "[Simulação] Transmissão de teste" : undefined;
-      return { Success: true };
+      return true;
     },
 
     SaveSettings: (body) => {
       for (const platform of PLATFORMS) {
         if (Number(body.PollSeconds?.[platform]) < 30) {
-          return { Success: false, Message: `O intervalo da ${platform} precisa ser de pelo menos 30 segundos.` };
+          return notifyResult(false, `O intervalo da ${platform} precisa ser de pelo menos 30 segundos.`);
         }
       }
       Object.assign(settings, clone(body));
-      return { Success: true, Message: "Configurações salvas.", Settings: clone(settings) };
+      return notifyResult(true, "Configurações salvas.", clone(settings));
     },
   };
 

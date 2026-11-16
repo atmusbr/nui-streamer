@@ -230,12 +230,8 @@ async function confirmReview() {
       Note: reviewNote.value,
     });
 
-    if (!response?.Success) {
-      notify({ type: "vermelho", title: "Atenção", text: response?.Message || "Não foi possível concluir." });
-      return;
-    }
+    if (!response) return;
 
-    notify({ type: "verde", title: "Tudo certo", text: response.Message });
     reviewing.value = null;
     await loadApplications();
     // O admin pode ter aprovado a si mesmo; o payload de abertura reflete isso.
@@ -247,10 +243,7 @@ async function confirmReview() {
 
 async function toggleChannel(channel) {
   const response = await fetchNui("ToggleChannel", { Id: channel.Id, Enabled: !channel.Enabled });
-  if (!response?.Success) {
-    notify({ type: "vermelho", title: "Atenção", text: response?.Message || "Não foi possível alterar." });
-    return;
-  }
+  if (!response) return;
   await loadLive();
 }
 
@@ -285,12 +278,8 @@ async function confirmAdjust() {
       Reason: adjustForm.Reason,
     });
 
-    if (!response?.Success) {
-      notify({ type: "vermelho", title: "Atenção", text: response?.Message || "Não foi possível ajustar." });
-      return;
-    }
+    if (!response) return;
 
-    notify({ type: "verde", title: "Tudo certo", text: response.Message });
     adjusting.value = null;
     await loadStreamers();
   } finally {
@@ -318,12 +307,8 @@ async function confirmAdd() {
   try {
     const response = await fetchNui("AddStreamer", { Passport: addForm.Passport, Channels: channels });
 
-    if (!response?.Success) {
-      notify({ type: "vermelho", title: "Atenção", text: response?.Message || "Não foi possível cadastrar." });
-      return;
-    }
+    if (!response) return;
 
-    notify({ type: "verde", title: "Tudo certo", text: response.Message });
     adding.value = false;
     // O cadastro cria canais e pode encerrar uma candidatura pendente: as três listas mudam.
     await Promise.all([loadStreamers(), loadLive(), loadApplications()]);
@@ -340,12 +325,8 @@ async function confirmEdit() {
       Identifier: editIdentifier.value,
     });
 
-    if (!response?.Success) {
-      notify({ type: "vermelho", title: "Atenção", text: response?.Message || "Não foi possível alterar." });
-      return;
-    }
+    if (!response) return;
 
-    notify({ type: "verde", title: "Tudo certo", text: response.Message });
     editing.value = null;
     await Promise.all([loadLive(), loadStreamers()]);
   } finally {
@@ -367,10 +348,7 @@ async function confirmSimulate(online) {
       Viewers: simulateViewers.value,
     });
 
-    if (!response?.Success) {
-      notify({ type: "vermelho", title: "Atenção", text: response?.Message || "Não foi possível simular." });
-      return;
-    }
+    if (!response) return;
 
     notify({ type: "verde", title: "Tudo certo", text: online ? "Simulação ligada." : "Simulação encerrada." });
     simulating.value = null;
@@ -384,10 +362,7 @@ async function confirmRemove() {
   savingRemove.value = true;
   try {
     const response = await fetchNui("RemoveChannel", { Id: removing.value.Id });
-    if (!response?.Success) {
-      notify({ type: "vermelho", title: "Atenção", text: response?.Message || "Não foi possível remover." });
-      return;
-    }
+    if (!response) return;
     notify({ type: "verde", title: "Tudo certo", text: "Canal removido." });
     removing.value = null;
     await Promise.all([loadLive(), loadStreamers()]);

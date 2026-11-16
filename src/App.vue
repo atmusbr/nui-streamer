@@ -1,4 +1,5 @@
 <script setup>
+import { notify } from "@stores/notifications";
 /**
  * Casca do painel de streamers. Overlay full-viewport (mesmo padrão dos demais
  * painéis do projeto). O modo é decidido no SERVIDOR e vem em `IsAdmin` — o
@@ -55,6 +56,11 @@ onMounted(() => {
     items: { variable: "items", default: {} },
     currency: { variable: "currency", default: "R$" },
   });
+});
+
+useNuiEvent("Notify", (payload) => {
+  const { Title, Message, Type } = payload ?? {};
+  if (Message) notify({ type: Type, title: Title, text: Message });
 });
 </script>
 

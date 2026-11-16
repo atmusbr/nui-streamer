@@ -11,7 +11,6 @@
  */
 import { computed, reactive, ref, watch } from "vue";
 import fetchNui from "@utils/fetchNui";
-import { notify } from "@stores/notifications";
 import { theme } from "@stores/theme";
 import { panel } from "@stores/panel";
 import Dialog from "@components/Dialog.vue";
@@ -95,12 +94,8 @@ async function save() {
   saving.value = true;
   try {
     const response = await fetchNui("SaveSettings", JSON.parse(JSON.stringify(form)));
-    if (!response?.Success) {
-      notify({ type: "vermelho", title: "Atenção", text: response?.Message || "Não foi possível salvar." });
-      return;
-    }
-    panel.settings = response.Settings || panel.settings;
-    notify({ type: "verde", title: "Tudo certo", text: response.Message });
+    if (!response) return;
+    panel.settings = response || panel.settings;
     emit("close");
   } finally {
     saving.value = false;
